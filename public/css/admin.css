@@ -63,7 +63,7 @@ audio { width: 100%; margin-bottom: 10px; }
 .story-item .s-body label { margin: 0; }
 .story-item .s-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-.tl-row { display: grid; grid-template-columns: 90px 1fr 1.4fr 130px auto; gap: 8px; align-items: center; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
+.tl-row { display: grid; grid-template-columns: 150px 1fr 1.4fr 130px auto; gap: 8px; align-items: center; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
 .tl-row .tl-act { display: flex; gap: 4px; }
 @media (max-width: 760px) { .tl-row { grid-template-columns: 1fr 1fr; } .tl-row .tl-desc { grid-column: span 2; } }
 
@@ -97,3 +97,9 @@ audio { width: 100%; margin-bottom: 10px; }
 #guestSearch { width: 200px; }
 .table td select { min-width: 110px; }
 .table td:first-child input { min-width: 180px; }
+
+/* Chọn giờ dạng 24 giờ (không phụ thuộc cài đặt SA/CH của máy) */
+.dt24, .t24 { display: flex; gap: 6px; align-items: center; }
+.dt24 input[type=date] { flex: 1 1 150px; min-width: 0; }
+.dt24 select, .t24 select { width: auto !important; min-width: 64px; padding-right: 4px; }
+.dt24 .colon, .t24 .colon { font-weight: 600; color: var(--muted); }

@@ -59,7 +59,7 @@
     try { $('#weakPw').hidden = !localStorage.getItem('wc_weak'); } catch { }
     fillSettings();
     stories = structuredClone(db.stories); renderStories();
-    timeline = structuredClone(db.timeline); renderTimeline();
+    timeline = structuredClone(db.timeline).map(t => ({ ...t, time: to24(t.time) || t.time })); renderTimeline();
     renderGuests(); renderWishes();
   }
 
@@ -73,13 +73,56 @@
   });
   async function refresh() { db = await api('/all'); renderGuests(); renderWishes(); }
 
+  /* ---------------- Giờ 24h ---------------- */
+  const pad2 = n => String(n).padStart(2, '0');
+  // Đọc giờ ở mọi dạng ("10:30", "10h30", "2:00 PM", "2 giờ chiều") → "HH:MM" (24 giờ)
+  function to24(str) {
+    const s = String(str || '').trim().toLowerCase();
+    const m = s.match(/(\d{1,2})\s*(?:(?::|h|\.|giờ)\s*(\d{1,2})?)?/);
+    if (!m) return '';
+    let h = +m[1]; const mi = +(m[2] || 0);
+    if (/(pm|p\.m|chiều|tối|\bch\b)/.test(s) && h < 12) h += 12;
+    else if (/(am|a\.m|sáng|\bsa\b)/.test(s) && h === 12) h = 0;
+    else if (/trưa/.test(s) && h < 11) h += 12;
+    return h <= 23 && mi <= 59 ? `${pad2(h)}:${pad2(mi)}` : '';
+  }
+  const hourOpts = sel => '<option value="">--</option>' + Array.from({ length: 24 }, (_, h) => `<option ${pad2(h) === sel ? 'selected' : ''}>${pad2(h)}</option>`).join('');
+  const minuteOpts = sel => {
+    const list = Array.from({ length: 12 }, (_, i) => pad2(i * 5));
+    if (sel && !list.includes(sel)) list.push(sel), list.sort();
+    return '<option value="">--</option>' + list.map(m => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('');
+  };
+  const timePicker = (hhmm, attrs = '') => {
+    const [h, m] = (hhmm || '').split(':');
+    return `<span class="t24"><select data-part="h" ${attrs} aria-label="Giờ">${hourOpts(h)}</select><span class="colon">:</span><select data-part="m" ${attrs} aria-label="Phút">${minuteOpts(m)}</select></span>`;
+  };
+  const readPicker = wrap => {
+    const h = $('[data-part=h]', wrap).value, m = $('[data-part=m]', wrap).value;
+    return h ? `${h}:${m || '00'}` : '';
+  };
+
+  // Ô "Ngày giờ": ô ngày + chọn giờ/phút 24h, ghi vào input ẩn data-path
+  function renderDateTimes() {
+    $$('.dt24').forEach(box => {
+      const hidden = $(`[data-path="${box.dataset.for}"]`);
+      const v = (hidden.value || '').slice(0, 16);
+      const [date, time] = v.split('T');
+      box.innerHTML = `<input type="date" value="${esc(date || '')}">${timePicker(time ? time.slice(0, 5) : '')}`;
+      const sync = () => {
+        const d = $('input[type=date]', box).value, t = readPicker(box);
+        hidden.value = d ? `${d}T${t || '00:00'}` : '';
+      };
+      box.addEventListener('change', sync);
+    });
+  }
+
   /* ---------------- Thông tin chung + Nhạc & QR ---------------- */
-  const toLocalInput = v => (v || '').slice(0, 16);
   function fillSettings() {
     $$('[data-path]').forEach(inp => {
       const v = getPath(db.settings, inp.dataset.path) ?? '';
-      inp.value = inp.type === 'datetime-local' ? toLocalInput(v) : v;
+      inp.value = v;
     });
+    renderDateTimes();
     $$('[data-preview]').forEach(updatePreview);
     renderMusic();
   }
@@ -205,7 +248,7 @@
   function renderTimeline() {
     $('#timelineEditor').innerHTML = timeline.map((t, i) => `
       <div class="tl-row" data-i="${i}">
-        <input data-k="time" value="${esc(t.time)}" placeholder="11:00">
+        ${timePicker(to24(t.time))}
         <input data-k="title" value="${esc(t.title)}" placeholder="Tên hoạt động">
         <input class="tl-desc" data-k="desc" value="${esc(t.desc)}" placeholder="Mô tả">
         <select data-k="side">
@@ -223,6 +266,11 @@
   $('#timelineEditor').addEventListener('input', e => {
     const row = e.target.closest('.tl-row'); const k = e.target.dataset.k;
     if (row && k) timeline[row.dataset.i][k] = e.target.value;
+  });
+  $('#timelineEditor').addEventListener('change', e => {
+    if (!e.target.dataset.part) return;
+    const row = e.target.closest('.tl-row');
+    timeline[row.dataset.i].time = readPicker(row);
   });
   $('#timelineEditor').addEventListener('click', e => {
     const b = e.target.closest('button[data-act]'); if (!b) return;
@@ -326,7 +374,7 @@
     const list = [...db.wishes].sort((a, b) => b.createdAt - a.createdAt);
     $('#wishAdmin').innerHTML = list.map(w => `
       <div class="wish-row ${w.hidden ? 'hidden-wish' : ''}" data-id="${w.id}">
-        <div class="w-main"><b>${esc(w.name)}</b> <small>${new Date(w.createdAt).toLocaleString('vi-VN')}${w.hidden ? ' · đã ẩn' : ''}</small><p>${esc(w.message)}</p></div>
+        <div class="w-main"><b>${esc(w.name)}</b> <small>${new Date(w.createdAt).toLocaleString('vi-VN', { hour12: false })}${w.hidden ? ' · đã ẩn' : ''}</small><p>${esc(w.message)}</p></div>
         <button class="btn ghost sm" data-act="toggle">${w.hidden ? 'Hiện' : 'Ẩn'}</button>
         <button class="btn danger sm" data-act="del">Xoá</button>
       </div>`).join('') || '<p class="hint">Chưa có lời chúc nào.</p>';

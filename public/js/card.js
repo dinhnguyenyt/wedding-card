@@ -14,6 +14,17 @@
   function parseDate(s) { const d = s ? new Date(s) : null; return d && !isNaN(d) ? d : null; }
   const pad = n => String(n).padStart(2, '0');
   const fmtTime = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  // Hiển thị giờ lịch trình luôn ở dạng 24 giờ (đổi cả dữ liệu cũ kiểu "2:00 PM", "2 giờ chiều")
+  function to24(str) {
+    const s = String(str || '').trim().toLowerCase();
+    const m = s.match(/(\d{1,2})\s*(?:(?::|h|\.|giờ)\s*(\d{1,2})?)?/);
+    if (!m) return str || '';
+    let h = +m[1]; const mi = +(m[2] || 0);
+    if (/(pm|p\.m|chiều|tối|\bch\b)/.test(s) && h < 12) h += 12;
+    else if (/(am|a\.m|sáng|\bsa\b)/.test(s) && h === 12) h = 0;
+    else if (/trưa/.test(s) && h < 11) h += 12;
+    return h <= 23 && mi <= 59 ? `${pad(h)}:${pad(mi)}` : str;
+  }
   const fmtLong = d => `${WEEKDAYS[d.getDay()]}, ngày ${pad(d.getDate())} tháng ${pad(d.getMonth() + 1)} năm ${d.getFullYear()}`;
   const fmtShort = d => `${pad(d.getDate())} . ${pad(d.getMonth() + 1)} . ${d.getFullYear()}`;
 
@@ -97,7 +108,7 @@
 
     // Timeline
     $('#timeline').innerHTML = data.timeline.map(t => `
-      <li class="reveal"><div class="t-time">${esc(t.time)}</div>
+      <li class="reveal"><div class="t-time">${esc(to24(t.time))}</div>
       <div><div class="t-title">${esc(t.title)}</div>${t.desc ? `<div class="t-desc">${esc(t.desc)}</div>` : ''}</div></li>`).join('');
     $('.timeline-sec').hidden = !data.timeline.length;
 
@@ -150,6 +161,7 @@
   // nên khách vẫn đọc, bấm, điền form bình thường khi bong bóng bay qua.
   const bubbles = (() => {
     const layer = $('#bubbleLayer');
+    const HEART = '<svg class="heart-svg" viewBox="0 0 100 90" aria-hidden="true"><use href="#heartBubble"></use></svg>';
     // chốt an toàn: thiếu phần tử thì bỏ qua bong bóng, thiệp vẫn chạy bình thường
     if (!layer || !$('#bubbleBtn')) return { start() {}, setWishes() {}, release() {} };
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -173,7 +185,7 @@
     function spawn(w, mine = false) {
       if (!w) return;
       const len = (w.message || '').length;
-      const size = Math.round(Math.min(small ? 124 : 150, (small ? 96 : 110) + len * 0.5));
+      const size = Math.round(Math.min(small ? 138 : 164, (small ? 112 : 128) + len * 0.5));
       const b = document.createElement('div');
       b.className = 'bubble' + (mine ? ' mine' : '');
       b.style.setProperty('--s', size + 'px');
@@ -181,7 +193,7 @@
       b.style.setProperty('--d', rand(13, 19).toFixed(1) + 's');
       b.style.setProperty('--w', rand(2.2, 3.6).toFixed(1) + 's');
       b.style.setProperty('--sway', rand(8, 16).toFixed(0) + 'px');
-      b.innerHTML = `<div class="bubble-inner"><div><span class="b-name">${esc(w.name)}</span><span class="b-msg">${esc(w.message)}</span></div></div>`;
+      b.innerHTML = `<div class="bubble-inner">${HEART}<div class="b-text"><span class="b-name">${esc(w.name)}</span><span class="b-msg">${esc(w.message)}</span></div></div>`;
       b.addEventListener('animationend', e => { if (e.animationName === 'bubbleRise') b.remove(); });
       layer.appendChild(b);
     }
@@ -195,7 +207,7 @@
       b.style.setProperty('--d', rand(8, 13).toFixed(1) + 's');
       b.style.setProperty('--w', rand(1.5, 2.5).toFixed(1) + 's');
       b.style.setProperty('--sway', rand(4, 10).toFixed(0) + 'px');
-      b.innerHTML = '<div class="bubble-inner"></div>';
+      b.innerHTML = `<div class="bubble-inner">${HEART}</div>`;
       b.addEventListener('animationend', e => { if (e.animationName === 'bubbleRise') b.remove(); });
       layer.appendChild(b);
     }

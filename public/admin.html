@@ -47,7 +47,7 @@
               <label>Tên chú rể<input data-path="groomName"></label>
               <label>Tên cô dâu<input data-path="brideName"></label>
               <label>Tiêu đề đầu thiệp<input data-path="title" placeholder="Thiệp Mời Cưới"></label>
-              <label>Ngày giờ cưới (dùng cho đếm ngược)<input type="datetime-local" data-path="weddingDate"></label>
+              <label>Ngày giờ cưới (dùng cho đếm ngược)<input type="hidden" data-path="weddingDate"><span class="dt24" data-for="weddingDate"></span></label>
               <label class="span2">Ngày âm lịch (tuỳ chọn)<input data-path="lunarDate"></label>
               <label class="span2">Câu trích dẫn dưới ảnh bìa<textarea data-path="introQuote" rows="2"></textarea></label>
             </div>
@@ -85,7 +85,7 @@
               <label>Tên lễ<input data-path="groomVenue.ceremonyName" placeholder="Lễ Thành Hôn"></label>
               <label>Nơi tổ chức<input data-path="groomVenue.place"></label>
               <label>Địa chỉ<input data-path="groomVenue.address"></label>
-              <label>Ngày giờ<input type="datetime-local" data-path="groomVenue.time"></label>
+              <label>Ngày giờ (24 giờ)<input type="hidden" data-path="groomVenue.time"><span class="dt24" data-for="groomVenue.time"></span></label>
               <label>Link Google Maps (tuỳ chọn)<textarea rows="2" data-path="groomVenue.mapLink" placeholder="Dán link chia sẻ hoặc mã nhúng <iframe> từ Google Maps"></textarea></label>
             </div>
             <div class="card">
@@ -93,7 +93,7 @@
               <label>Tên lễ<input data-path="brideVenue.ceremonyName" placeholder="Lễ Vu Quy"></label>
               <label>Nơi tổ chức<input data-path="brideVenue.place"></label>
               <label>Địa chỉ<input data-path="brideVenue.address"></label>
-              <label>Ngày giờ<input type="datetime-local" data-path="brideVenue.time"></label>
+              <label>Ngày giờ (24 giờ)<input type="hidden" data-path="brideVenue.time"><span class="dt24" data-for="brideVenue.time"></span></label>
               <label>Link Google Maps (tuỳ chọn)<textarea rows="2" data-path="brideVenue.mapLink" placeholder="Dán link chia sẻ hoặc mã nhúng <iframe> từ Google Maps"></textarea></label>
             </div>
           </div>
