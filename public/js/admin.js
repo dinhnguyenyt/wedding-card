@@ -81,8 +81,21 @@
       inp.value = inp.type === 'datetime-local' ? toLocalInput(v) : v;
     });
     $$('[data-preview]').forEach(updatePreview);
-    $('#musicPreview').src = db.settings.music || '';
+    renderMusic();
   }
+  const DEFAULT_MUSIC = '/music/nhac-nen-mac-dinh.mp3';
+  function renderMusic() {
+    const s = db.settings;
+    const url = s.musicOff ? '' : (s.music || DEFAULT_MUSIC);
+    $('#musicStatus').textContent = s.musicOff ? 'Đang tắt nhạc nền.' : s.music ? 'Đang dùng file nhạc bạn tải lên.' : 'Đang dùng nhạc mặc định (bản piano nhẹ nhàng có sẵn).';
+    if (url) $('#musicPreview').src = url; else $('#musicPreview').removeAttribute('src');
+  }
+  async function setMusic(patch, msg) {
+    try { db.settings = await api('/settings', { method: 'PUT', body: patch }); $('[data-path="music"]').value = db.settings.music; renderMusic(); toast(msg); }
+    catch (err) { toast(err.message, true); }
+  }
+  $('#musicDefault').addEventListener('click', () => setMusic({ music: '', musicOff: false }, 'Đã chuyển về nhạc mặc định ✓'));
+  $('#musicOff').addEventListener('click', () => setMusic({ musicOff: true }, 'Đã tắt nhạc nền'));
   function updatePreview(el) {
     const v = $(`[data-path="${el.dataset.preview}"]`).value;
     el.style.backgroundImage = v ? `url("${v}")` : '';
@@ -114,9 +127,10 @@
       const url = await uploadFile(file);
       $(`[data-path="${path}"]`, form).value = url;
       const patch = {}; setPath(patch, path, url);
+      if (path === 'music') patch.musicOff = false;
       db.settings = await api('/settings', { method: 'PUT', body: patch });
       const pv = $(`[data-preview="${path}"]`); if (pv) updatePreview(pv);
-      if (path === 'music') $('#musicPreview').src = url;
+      if (path === 'music') renderMusic();
       toast('Đã tải lên & lưu ✓');
     } catch (err) { toast(err.message, true); }
     inp.value = '';
@@ -127,7 +141,6 @@
     const patch = {}; setPath(patch, path, '');
     db.settings = await api('/settings', { method: 'PUT', body: patch });
     const pv = $(`[data-preview="${path}"]`); if (pv) updatePreview(pv);
-    if (path === 'music') $('#musicPreview').removeAttribute('src');
     toast('Đã xoá');
   }));
 

@@ -64,7 +64,8 @@ function defaultDb() {
         time: '2026-12-19T17:00'
       },
       messagesTitle: 'Chuyện Chúng Mình',
-      music: '',
+      music: '',          // để trống = dùng nhạc mặc định /music/nhac-nen-mac-dinh.mp3
+      musicOff: false,    // true = tắt hẳn nhạc nền
       musicTitle: '',
       qrGroom: { image: '', bank: 'Vietcombank', accountName: 'NGUYEN MINH ANH', accountNumber: '0123456789' },
       qrBride: { image: '', bank: 'Techcombank', accountName: 'LE THU TRANG', accountNumber: '9876543210' },
@@ -140,6 +141,7 @@ function slugify(s) {
 /* ------------------------------------------------------------------ */
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1); // lấy đúng IP khách khi chạy sau proxy (Railway, Render, Nginx...)
 app.use(express.json({ limit: '2mb' }));
 
 // Upload

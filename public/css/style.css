@@ -125,15 +125,14 @@ img { max-width: 100%; display: block; }
 .quote { font-family: var(--serif); font-style: italic; color: var(--muted); max-width: 400px; margin: 2rem auto 0; }
 
 /* ---------- Gia đình ---------- */
-.families { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; }
-.family h3 { font-family: var(--serif); font-weight: 600; letter-spacing: .2em; text-transform: uppercase; font-size: .85rem; color: var(--rose-deep); margin: 0 0 .8rem; }
-.family p { margin: .15rem 0; font-size: .92rem; }
-.family .addr { color: var(--muted); font-size: .82rem; margin-top: .6rem; }
-.family-divider { color: var(--rose); padding-top: 1.6rem; }
-@media (max-width: 380px) {
-  .families { grid-template-columns: 1fr; }
-  .family-divider { padding: 0; }
-}
+/* Mỗi hàng (tiêu đề / bố / mẹ / địa chỉ) là một hàng của lưới,
+   nên thông tin hai bên luôn ngang hàng dù một bên để trống. */
+.family-grid { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 14px; align-items: start; }
+.family-grid .f-cell { margin: 0; padding: .15rem 0; font-size: .92rem; min-height: 1.6em; overflow-wrap: anywhere; }
+.family-grid .f-label { font-family: var(--serif); font-weight: 600; letter-spacing: .2em; text-transform: uppercase; font-size: .85rem; color: var(--rose-deep); padding-bottom: .65rem; }
+.family-grid .f-addr { color: var(--muted); font-size: .82rem; padding-top: .6rem; }
+.family-divider { grid-column: 2; color: var(--rose); align-self: center; }
+@media (max-width: 360px) { .family-grid { column-gap: 8px; } .family-grid .f-cell { font-size: .85rem; } }
 
 /* ---------- Lời mời ---------- */
 .announce { background: linear-gradient(180deg, var(--paper), #fdf0f0 60%, var(--paper)); }
@@ -260,3 +259,58 @@ img { max-width: 100%; display: block; }
   .petals { display: none; }
   #musicBtn.playing { animation: none; }
 }
+
+/* ---------- Bong bóng lời chúc (bay trên toàn thiệp) ---------- */
+.bubble-layer {
+  position: fixed; inset: 0; z-index: 25; pointer-events: none; overflow: hidden;
+  transition: opacity .5s;
+}
+.bubble-layer.off { opacity: 0; }
+.bubble {
+  position: absolute; top: 100%; left: var(--x);
+  width: var(--s); height: var(--s); margin-left: calc(var(--s) / -2);
+  animation: bubbleRise var(--d) linear forwards;
+}
+.bubble-inner {
+  position: relative; width: 100%; height: 100%; border-radius: 50%;
+  display: grid; place-items: center; text-align: center; padding: 17%;
+  background:
+    radial-gradient(circle at 24% 17%, rgba(255,255,255,.95) 0 3.5%, rgba(255,255,255,0) 8%),
+    radial-gradient(circle at 80% 84%, rgba(255,255,255,.5) 0 2%, rgba(255,255,255,0) 5%),
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.28) 0 55%, rgba(191,227,232,.32) 78%, rgba(247,200,210,.42) 100%);
+  box-shadow:
+    inset 0 0 12px rgba(255,255,255,.85),
+    inset -9px -10px 22px rgba(150,205,214,.32),
+    inset 9px 7px 18px rgba(240,180,195,.32),
+    0 6px 18px rgba(120,160,170,.14);
+  border: 1px solid rgba(255,255,255,.8);
+  animation: bubbleWobble var(--w) ease-in-out infinite alternate;
+}
+.bubble-inner::after { /* viền ánh cầu vồng như bong bóng xà phòng */
+  content: ''; position: absolute; inset: -1px; border-radius: 50%;
+  background: conic-gradient(from 0deg, #f7c8d2, #fbe7c6, #cdebd8, #bfe3e8, #d9d0f2, #f7c8d2);
+  -webkit-mask: radial-gradient(circle, transparent 64%, #000 71%); mask: radial-gradient(circle, transparent 64%, #000 71%);
+  opacity: .55; animation: spin 9s linear infinite;
+}
+.bubble .b-name { display: block; font-weight: 600; color: var(--rose-deep); font-size: .7rem; line-height: 1.25; margin-bottom: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
+.bubble .b-msg { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  font-family: var(--serif); font-style: italic; font-size: .68rem; line-height: 1.28; color: var(--ink); word-break: break-word;
+  text-shadow: 0 0 6px #fff, 0 0 3px #fff; }
+.bubble.mine .bubble-inner { box-shadow: inset 0 0 12px rgba(255,255,255,.85), inset -9px -10px 22px rgba(150,205,214,.32), inset 9px 7px 18px rgba(240,180,195,.5), 0 0 0 3px rgba(199,128,139,.25), 0 8px 24px rgba(164,86,106,.28); }
+.bubble.tiny .bubble-inner { padding: 0; }
+
+@keyframes bubbleRise {
+  0%   { transform: translateY(0); opacity: 0; }
+  7%   { opacity: .88; }
+  80%  { opacity: .88; }
+  100% { transform: translateY(calc(-100vh - var(--s) - 20px)); opacity: 0; }
+}
+@keyframes bubbleWobble {
+  0%   { transform: translateX(calc(-1 * var(--sway))) scale(1, 1); }
+  50%  { transform: translateX(0) scale(1.03, .97); }
+  100% { transform: translateX(var(--sway)) scale(.98, 1.02); }
+}
+.fab[aria-pressed="false"] { opacity: .55; }
+.wish-toggle { margin-top: 18px; font-size: .82rem; padding: .6em 1.4em; }
+@media (prefers-reduced-motion: reduce) { .bubble-layer, #bubbleBtn { display: none; } }

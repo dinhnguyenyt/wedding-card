@@ -45,9 +45,8 @@
 
     <!-- 2. Thông tin nhà trai / nhà gái -->
     <section class="section families">
-      <div class="family reveal" id="famGroom"></div>
-      <div class="family-divider reveal" aria-hidden="true">♥</div>
-      <div class="family reveal" id="famBride"></div>
+      <!-- Lưới 3 cột: nhà trai | ♥ | nhà gái — mỗi loại thông tin nằm trên cùng một hàng -->
+      <div class="family-grid reveal" id="families"></div>
     </section>
 
     <!-- 3. Thông báo + lời mời cá nhân hóa + địa điểm -->
@@ -121,7 +120,8 @@
         </div>
         <p class="form-msg" id="wishMsg" role="status"></p>
       </form>
-      <div class="wish-list" id="wishList"></div>
+      <button class="btn btn-outline wish-toggle" type="button" id="wishToggle" aria-expanded="false">Xem tất cả lời chúc</button>
+      <div class="wish-list" id="wishList" hidden></div>
     </section>
 
     <!-- 8. Mã QR mừng cưới -->
@@ -141,8 +141,12 @@
     </footer>
   </main>
 
+  <!-- Lớp bong bóng lời chúc bay trên toàn thiệp (không bắt sự kiện chạm) -->
+  <div class="bubble-layer" id="bubbleLayer" aria-hidden="true"></div>
+
   <!-- Nút nổi -->
   <div class="fabs" id="fabs" hidden>
+    <button class="fab" id="bubbleBtn" aria-pressed="true" aria-label="Bật/tắt bong bóng lời chúc" title="Bong bóng lời chúc">💬</button>
     <button class="fab" id="musicBtn" aria-label="Bật/tắt nhạc" title="Nhạc nền">♫</button>
     <button class="fab fab-heart" id="heartBtn" aria-label="Thả tim" title="Thả tim cho cô dâu chú rể">❤<span class="heart-count badge">0</span></button>
   </div>

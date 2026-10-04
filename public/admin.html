@@ -179,11 +179,13 @@
           <div class="card">
             <h2>Nhạc nền</h2>
             <input type="hidden" data-path="music">
+            <p class="hint" id="musicStatus"></p>
             <label>Tên bài hát (ghi chú)<input data-path="musicTitle"></label>
             <audio id="musicPreview" controls></audio>
             <div class="row">
-              <label class="btn ghost file-btn">Tải lên file nhạc (.mp3)<input type="file" accept="audio/*" data-upload="music"></label>
-              <button type="button" class="btn link" data-clear="music">Tắt nhạc nền</button>
+              <label class="btn ghost file-btn">Tải lên file nhạc của bạn (.mp3)<input type="file" accept="audio/*" data-upload="music"></label>
+              <button type="button" class="btn ghost" id="musicDefault">Dùng nhạc mặc định</button>
+              <button type="button" class="btn link" id="musicOff">Tắt nhạc nền</button>
             </div>
             <p class="hint">Trình duyệt chỉ cho phát nhạc sau khi khách bấm "Mở thiệp".</p>
           </div>

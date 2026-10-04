@@ -59,13 +59,18 @@
     setBg($('#coverPhoto'), s.coverPhoto, `${s.groomName[0] || ''} & ${s.brideName[0] || ''}`);
 
     // Gia đình
-    const fam = (f) => `
-      <h3>${esc(f.label)}</h3>
-      ${f.father ? `<p>${esc(f.father)}</p>` : ''}
-      ${f.mother ? `<p>${esc(f.mother)}</p>` : ''}
-      ${f.address ? `<p class="addr">${esc(f.address)}</p>` : ''}`;
-    $('#famGroom').innerHTML = fam(s.groomFamily);
-    $('#famBride').innerHTML = fam(s.brideFamily);
+    // Dựng theo hàng: hàng nào cả hai bên đều trống thì bỏ hẳn,
+    // còn trống một bên thì giữ ô rỗng để hai bên luôn ngang hàng.
+    const g = s.groomFamily || {}, br = s.brideFamily || {};
+    const rows = [
+      ['label', 'f-label', g.label || 'Nhà Trai', br.label || 'Nhà Gái'],
+      ['father', '', g.father, br.father],
+      ['mother', '', g.mother, br.mother],
+      ['address', 'f-addr', g.address, br.address]
+    ].filter(([k, , a, b]) => k === 'label' || (a || '').trim() || (b || '').trim());
+    const cell = (cls, v, col, row) => `<p class="f-cell ${cls}" style="grid-column:${col};grid-row:${row}">${v ? esc(v) : ''}</p>`;
+    $('#families').innerHTML = rows.map(([, cls, a, b], i) => cell(cls, a, 1, i + 1) + cell(cls, b, 3, i + 1)).join('')
+      + `<div class="family-divider" aria-hidden="true" style="grid-row:1 / ${rows.length + 1}">♥</div>`;
 
     // Địa điểm theo bên khách
     const v = data.venue || {};
@@ -124,7 +129,8 @@
     $('#qrBride').innerHTML = qr(`Mừng cưới cô dâu`, s.qrBride || {});
 
     // Nhạc
-    if (s.music) $('#bgm').src = s.music;
+    const musicUrl = s.musicOff ? '' : (s.music || '/music/nhac-nen-mac-dinh.mp3');
+    if (musicUrl) $('#bgm').src = musicUrl;
     else $('#musicBtn').hidden = true;
 
     observeReveal();
@@ -135,7 +141,115 @@
       <div class="wish"><div class="w-name">${esc(w.name)}<span class="w-time">${new Date(w.createdAt).toLocaleDateString('vi-VN')}</span></div>
       <p>${esc(w.message)}</p></div>`).join('')
       : '<p class="muted center">Hãy là người đầu tiên gửi lời chúc nhé ♥</p>';
+    $('#wishToggle').textContent = $('#wishList').hidden ? `Xem tất cả lời chúc (${list.length})` : 'Thu gọn';
+    bubbles.setWishes(list);
   }
+
+  /* ---------------- Bong bóng lời chúc (bay trên toàn thiệp) ---------------- */
+  // Lớp bong bóng phủ cố định trên màn hình, không nhận thao tác chạm,
+  // nên khách vẫn đọc, bấm, điền form bình thường khi bong bóng bay qua.
+  const bubbles = (() => {
+    const layer = $('#bubbleLayer');
+    // chốt an toàn: thiếu phần tử thì bỏ qua bong bóng, thiệp vẫn chạy bình thường
+    if (!layer || !$('#bubbleBtn')) return { start() {}, setWishes() {}, release() {} };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const small = innerWidth < 600;
+    const MAX = small ? 3 : 5;
+    let wishes = [], queue = [], known = new Set(), timer = null, tinyTimer = null, started = false, enabled = true;
+    try { enabled = localStorage.getItem('wc_bubbles') !== 'off'; } catch { }
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const rand = (a, b) => a + Math.random() * (b - a);
+    let lastX = 50;
+    function nextX() { // tránh hai bong bóng liên tiếp sát nhau
+      let x, tries = 0;
+      // ưu tiên bay dọc hai bên mép để ít che nội dung ở giữa
+      do { x = Math.random() < 0.75 ? (Math.random() < 0.5 ? rand(8, 26) : rand(74, 92)) : rand(30, 70); }
+      while (Math.abs(x - lastX) < 25 && ++tries < 8);
+      return (lastX = x);
+    }
+    const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+    const canRun = () => started && enabled && !reduce && !document.hidden;
+
+    function spawn(w, mine = false) {
+      if (!w) return;
+      const len = (w.message || '').length;
+      const size = Math.round(Math.min(small ? 124 : 150, (small ? 96 : 110) + len * 0.5));
+      const b = document.createElement('div');
+      b.className = 'bubble' + (mine ? ' mine' : '');
+      b.style.setProperty('--s', size + 'px');
+      b.style.setProperty('--x', nextX() + '%');
+      b.style.setProperty('--d', rand(13, 19).toFixed(1) + 's');
+      b.style.setProperty('--w', rand(2.2, 3.6).toFixed(1) + 's');
+      b.style.setProperty('--sway', rand(8, 16).toFixed(0) + 'px');
+      b.innerHTML = `<div class="bubble-inner"><div><span class="b-name">${esc(w.name)}</span><span class="b-msg">${esc(w.message)}</span></div></div>`;
+      b.addEventListener('animationend', e => { if (e.animationName === 'bubbleRise') b.remove(); });
+      layer.appendChild(b);
+    }
+    function spawnTiny() { // bong bóng nhỏ trang trí
+      if (!canRun() || typing()) return;
+      const s = rand(10, 24) | 0;
+      const b = document.createElement('div');
+      b.className = 'bubble tiny';
+      b.style.setProperty('--s', s + 'px');
+      b.style.setProperty('--x', rand(3, 97).toFixed(0) + '%');
+      b.style.setProperty('--d', rand(8, 13).toFixed(1) + 's');
+      b.style.setProperty('--w', rand(1.5, 2.5).toFixed(1) + 's');
+      b.style.setProperty('--sway', rand(4, 10).toFixed(0) + 'px');
+      b.innerHTML = '<div class="bubble-inner"></div>';
+      b.addEventListener('animationend', e => { if (e.animationName === 'bubbleRise') b.remove(); });
+      layer.appendChild(b);
+    }
+    function tick() {
+      // tạm ngừng thả bong bóng khi khách đang gõ để không rối mắt
+      if (!canRun() || typing() || !wishes.length) return;
+      if ($$('.bubble:not(.tiny)', layer).length >= MAX) return;
+      if (!queue.length) queue = shuffle(wishes.slice());
+      spawn(queue.pop());
+    }
+    function run() {
+      if (timer || !canRun()) return;
+      setTimeout(tick, 1500);
+      timer = setInterval(tick, small ? 4200 : 3200);
+      tinyTimer = setInterval(spawnTiny, 1600);
+    }
+    function stop() { clearInterval(timer); clearInterval(tinyTimer); timer = tinyTimer = null; }
+    function setEnabled(on) {
+      enabled = on;
+      try { localStorage.setItem('wc_bubbles', on ? 'on' : 'off'); } catch { }
+      $('#bubbleBtn').setAttribute('aria-pressed', String(on));
+      layer.classList.toggle('off', !on);
+      if (on) run(); else { stop(); setTimeout(() => { if (!enabled) layer.innerHTML = ''; }, 500); }
+    }
+    $('#bubbleBtn').addEventListener('click', () => {
+      setEnabled(!enabled);
+      toast(enabled ? 'Đã bật bong bóng lời chúc' : 'Đã tắt bong bóng lời chúc');
+    });
+    $('#bubbleBtn').setAttribute('aria-pressed', String(enabled));
+    layer.classList.toggle('off', !enabled);
+    document.addEventListener('visibilitychange', () => document.hidden ? stop() : run());
+
+    return {
+      start() { started = true; run(); },          // gọi khi khách bấm "Mở thiệp"
+      setWishes(list) {
+        // lời chúc mới của người khác được thả lên ngay
+        const fresh = known.size ? list.filter(w => !known.has(w.id)) : [];
+        list.forEach(w => known.add(w.id));
+        wishes = list;
+        if (canRun()) fresh.slice(0, 2).forEach((w, i) => setTimeout(() => spawn(w), i * 900));
+      },
+      release(w) { // lời chúc vừa gửi của chính khách
+        known.add(w.id);
+        if (canRun()) spawn(w, true);
+      }
+    };
+  })();
+
+  $('#wishToggle').addEventListener('click', () => {
+    const list = $('#wishList');
+    list.hidden = !list.hidden;
+    $('#wishToggle').setAttribute('aria-expanded', String(!list.hidden));
+    $('#wishToggle').textContent = list.hidden ? `Xem tất cả lời chúc (${list.children.length && !list.querySelector('p.muted') ? list.children.length : 0})` : 'Thu gọn';
+  });
 
   /* ---------------- Countdown ---------------- */
   let cdTimer;
@@ -182,6 +296,7 @@
     setTimeout(() => $('#cover').remove(), 900);
     playMusic();
     startPetals();
+    bubbles.start();
     observeReveal();
     window.scrollTo(0, 0);
   });
@@ -280,8 +395,9 @@
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
       wishForm.message.value = '';
+      if (j.wishes[0]) bubbles.release(j.wishes[0]); // thả bong bóng của chính mình lên ngay
       renderWishes(j.wishes);
-      $('#wishMsg').textContent = 'Cảm ơn lời chúc của bạn ♥';
+      $('#wishMsg').textContent = 'Lời chúc của bạn đã bay lên rồi ♥';
       burst(btn);
     } catch (err) {
       $('#wishMsg').textContent = err.message || 'Có lỗi, thử lại nhé';
