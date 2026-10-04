@@ -35,6 +35,8 @@ function defaultDb() {
       brideName: 'Thu Trang',
       coverPhoto: '',
       weddingDate: '2026-12-20T11:00',
+      heroDateFrom: '',   // ngày đầu thiệp "từ ngày" (YYYY-MM-DD) — để trống: tự lấy ngày tiệc sớm nhất
+      heroDateTo: '',     // "đến ngày" — để trống: tự lấy ngày tiệc muộn nhất
       lunarDate: '(Tức ngày 01 tháng 11 năm Bính Ngọ)',
       introQuote: 'Hôn nhân là chuyện cả đời — yêu người vừa ý, cưới người mình thương.',
       groomFamily: {

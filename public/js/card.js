@@ -26,7 +26,8 @@
     return h <= 23 && mi <= 59 ? `${pad(h)}:${pad(mi)}` : str;
   }
   const fmtLong = d => `${WEEKDAYS[d.getDay()]}, ngày ${pad(d.getDate())} tháng ${pad(d.getMonth() + 1)} năm ${d.getFullYear()}`;
-  const fmtShort = d => `${pad(d.getDate())} . ${pad(d.getMonth() + 1)} . ${d.getFullYear()}`;
+  const fmtShort = d => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+  const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
   function toast(msg) {
     const t = $('#toast');
@@ -66,7 +67,13 @@
     $('#guestName').textContent = guestName;
 
     const wd = parseDate(s.weddingDate);
-    $('#heroDate').textContent = wd ? fmtShort(wd) : '';
+    // Ngày đầu thiệp dạng "dd.mm.YYYY - dd.mm.YYYY": lấy theo admin, nếu để trống thì
+    // tự lấy ngày sớm nhất và muộn nhất trong các ngày tiệc (nhà gái, nhà trai, ngày cưới)
+    const eventDays = [s.brideVenue?.time, s.groomVenue?.time, s.weddingDate].map(parseDate).filter(Boolean).sort((a, b) => a - b);
+    const dFrom = parseDate(s.heroDateFrom && s.heroDateFrom + 'T00:00') || eventDays[0];
+    const dTo = parseDate(s.heroDateTo && s.heroDateTo + 'T00:00') || eventDays[eventDays.length - 1];
+    $('#heroDate').textContent = !dFrom ? '' : (dTo && dayKey(dTo) !== dayKey(dFrom)
+      ? `${fmtShort(dFrom)} - ${fmtShort(dTo)}` : fmtShort(dFrom));
     setBg($('#coverPhoto'), s.coverPhoto, `${s.groomName[0] || ''} & ${s.brideName[0] || ''}`);
 
     // Gia đình
